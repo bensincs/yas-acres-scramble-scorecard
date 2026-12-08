@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { newRound, parseScore, totals, setScore, addTeam, loadRound, saveRound, validRound, summary, relativeLabel, STORAGE_KEY } from '../src/logic.js';
+import { newRound, startNewRound, parseScore, totals, setScore, addTeam, loadRound, saveRound, validRound, summary, relativeLabel, STORAGE_KEY } from '../src/logic.js';
 const memory = (initial=null) => ({ value:initial, getItem(){return this.value;},setItem(key,value){assert.equal(key,STORAGE_KEY);this.value=value;} });
 test('exactly nine holes; default one team; blank is unplayed',()=>{
   const r=newRound(); assert.equal(r.pars.length,9);assert.equal(r.teams.length,1);
@@ -38,6 +38,19 @@ test('round persists and refresh restores names, pars, scores and date',()=>{
   r.conditions.unit='m';r.conditions.clubs=[{name:'Hybrid',carry:180/0.9144}];
   const store=memory();assert.equal(saveRound(store,r),true);assert.deepEqual(loadRound(store).round,r);
 });
+test('starting a new round preserves course, bag and units without mutating prior scores',()=>{
+  let r=addTeam(newRound());r=setScore(r,1,2,6);r.pars[2]=5;
+  r.conditions.tee='Sample tee';r.conditions.unit='m';r.conditions.lengths[2]=410;
+  r.conditions.targets[2]=180;r.conditions.clubs=[{name:'Hybrid',carry:170}];r.conditions.wind='head';
+  const reset=startNewRound(r);
+  assert.deepEqual(reset.pars,r.pars);assert.deepEqual(reset.conditions.clubs,r.conditions.clubs);
+  assert.equal(reset.conditions.unit,'m');assert.equal(reset.conditions.tee,'Sample tee');
+  assert.deepEqual(reset.conditions.lengths,r.conditions.lengths);assert.deepEqual(reset.conditions.targets,r.conditions.targets);
+  assert.equal(reset.conditions.wind,'unknown');assert.equal(reset.conditions.time,'08:00');
+  assert.equal(reset.teams.length,1);assert.ok(reset.teams[0].scores.every(n=>n===null));assert.equal(reset.hole,0);
+  assert.equal(r.teams[1].scores[2],6);assert.ok(validRound(reset));
+  reset.conditions.clubs[0].carry=180;assert.equal(r.conditions.clubs[0].carry,170);
+});
 test('older unitless saved round retains names, strokes, yards and sample bag',()=>{
   const r=newRound();r.teams[0].name='Sample team';r.teams[0].scores[0]=4;
   r.conditions.lengths[0]=380;delete r.conditions.unit;
@@ -54,7 +67,7 @@ test('invalid JSON, schema, values and inaccessible storage recover safely',()=>
   const blocked={getItem(){throw Error();},setItem(){throw Error();}};
   assert.ok(loadRound(blocked).notice);assert.equal(saveRound(blocked,newRound()),false);
 });
-test('new round resets teams, pars, scores; share labels provisional and unplayed',()=>{
+test('default initialization and share labels provisional and unplayed',()=>{
   let r=addTeam(newRound());r=setScore(r,1,0,3);
   assert.match(summary(r),/1: 3/);assert.match(summary(r),/2: —/);assert.match(summary(r),/provisional/);
   const reset=newRound();assert.equal(reset.teams.length,1);assert.ok(reset.teams[0].scores.every(x=>x===null));

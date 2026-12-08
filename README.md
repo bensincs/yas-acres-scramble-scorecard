@@ -15,8 +15,14 @@ npx playwright install chromium
 npm run test:browser
 ```
 
+## App screens & Home Screen
+
+Persistent bottom navigation opens three separate screens: **Scorecard**, **Course setup**, **Bag setup**. Scoring is first; team details, sharing and compact forecast remain on Scorecard. Course owns tee/date/time/pars/lengths/targets. Bag owns units and 1–14 editable clubs. Hash deep links (`#scorecard`, `#course`, `#bag`) and browser back work at the Pages subpath; hidden screens are not focusable. Valid edits autosave. Invalid drafts stay visible and block leaving until corrected/cleared.
+
+On iPhone Safari, open the app, use **Share → Add to Home Screen → Add** (menu wording may vary). The standalone manifest, scoped start URL, original PNG icons and Apple metadata support a Home Screen app. No service worker: internet is still needed to load the app and fetch weather. Physical Safari installation has not been tested by the Chromium suite.
+
 The development and preview URLs use **/yas-acres-scramble-scorecard/**.
-Browser tests build on the existing `dist` output, start Vite preview, and run real headless Chromium at that subpath. Run `npm run build` first. Screenshots and the JSON browser report go to `/tmp/yas-acres-scorecard-proof/`.
+Browser tests build on the existing `dist` output, start Vite preview, and run real headless Chromium at that subpath. Run `npm run build` first. Screenshots and the JSON browser report go to `/tmp/yas-acres-mobile-review/`.
 
 ## Scorekeeping
 
@@ -24,7 +30,7 @@ Browser tests build on the existing `dist` output, start Vite preview, and run r
 - One team initially; optionally add up to four. Names and players are editable in setup.
 - Whole strokes from 1–30 only. Blank means unplayed, not zero.
 - Totals, to-par and progress count only holes with a team score.
-- Changes save in this browser's localStorage. Corrupt round data starts a fresh card with a warning. A confirmed new round clears all teams, scores, course edits, carry edits and tee settings. Weather cache is separate.
+- Changes save in this browser's localStorage. Existing version1 and unitless saves migrate without clearing scores/settings. Corrupt round data starts a fresh card with a warning. A confirmed new round clears teams/scores and returns to hole 1/today/08:00 UAE, but **keeps pars, tee, hole lengths, landing targets, bag and units**. Wind confirmation resets to unknown. Weather cache is separate.
 - Native device sharing where supported; otherwise a readable summary with copy and manual-select fallback.
 - No accounts, backend, GPS, analytics, handicap or Stableford. No service worker: local persistence does **not** promise offline page loading.
 

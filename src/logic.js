@@ -6,6 +6,12 @@ export function newRound() {
   return { version: 1, conditions, date: new Date(conditions.day+'T'+conditions.time+':00+04:00').toISOString(), pars: Array(9).fill(4),
     teams: [{ name: 'Team 1', players: '', scores: Array(9).fill(null) }], activeTeam: 0, hole: 0 };
 }
+export function startNewRound(previous) {
+  const fresh = newRound();
+  fresh.pars = [...previous.pars];
+  fresh.conditions = { ...structuredClone(previous.conditions), day: fresh.conditions.day, time: fresh.conditions.time, wind: 'unknown' };
+  return fresh;
+}
 export function parseScore(raw) {
   if (raw === '' || raw === null) return null;
   if (typeof raw !== 'string' && typeof raw !== 'number') throw new Error('Use a whole number from 1 to 30.');

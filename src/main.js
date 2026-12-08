@@ -1,148 +1,103 @@
 import './style.css';
-import './conditions.css';
-import { newRound, loadRound, saveRound, setScore, addTeam, totals, relativeLabel, summary } from './logic.js';
-
+import { newRound, startNewRound, loadRound, saveRound, setScore, addTeam, totals, relativeLabel, summary } from './logic.js';
 import { mountConditions } from './conditions-ui.js';
 
-const app = document.querySelector('#app');
-// Accessing localStorage itself can throw when device storage is blocked.
+const app=document.querySelector('#app');
 let storage;
-try { storage = window.localStorage; } catch { storage = { getItem() { throw new Error(); }, setItem() { throw new Error(); } }; }
-const loaded = loadRound(storage);
-let round = loaded.round;
-let notice = loaded.notice;
-let saved = true;
-const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const flag = '<svg viewBox="0 0 48 48" fill="none" aria-hidden="true"><path d="M18 36V8l20 8-20 8M9 39c0-5 26-5 26 0s-26 5-26 0Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>';
-
-function persist() { saved = saveRound(storage, round); }
-function render() {
-  const team = round.teams[round.activeTeam];
-  const total = totals(team.scores, round.pars);
-  const score = team.scores[round.hole];
-  app.innerHTML = `
-    <header class="topbar"><a class="brand" href="./" aria-label="Yas Acres scorecard home"><span class="brand-mark">${flag}</span><span>YAS ACRES<small>THE SCRAMBLE CARD</small></span></a><span class="local-label"><i></i> Scores on this device</span></header>
-    <main>
-      <section class="hero" aria-labelledby="page-title">
-        <div class="hero-copy"><p class="eyebrow">NINE HOLES. ONE TEAM.</p><h1 id="page-title">Good company.<br><em>Great round.</em></h1><p class="hero-description">Play the best ball. Count every stroke.<br>Your nine-hole scramble, beautifully simple.</p><div class="hero-meta"><span>9 HOLES</span><span>TEAM SCRAMBLE</span><span>${esc(new Date(round.date).toLocaleDateString('en-GB', { day:'numeric', month:'short', year:'numeric', timeZone:'Asia/Dubai' }))}</span></div></div>
-        <div class="course-art" aria-hidden="true"><svg viewBox="0 0 480 340"><g fill="none" stroke="currentColor" stroke-width="1"><path d="M450-30C270 40 410 135 230 130S-40 240 120 380"/><path d="M470-10C285 50 440 150 245 148S-20 245 140 390"/><path d="M490 10C305 65 460 169 260 166S0 255 160 400"/><path d="M510 30C325 80 480 188 275 184S20 265 180 410"/><path d="M530 50C345 95 500 207 290 202S40 275 200 420"/><path d="M550 70C365 110 520 226 305 220S60 285 220 430"/><path d="M430-50C250 20 390 116 215 112S-60 230 100 370"/></g><path d="M295 53c68-4 108 69 60 113-30 27-43 37-57 86-17 63-103 40-100-12 3-46 56-46 42-91-12-43 3-93 55-96Z" fill="#396353" stroke="#79927b"/><path d="M291 177v-74l39 14-39 16" fill="#dfc58c" stroke="#dfc58c" stroke-width="2"/><ellipse cx="290" cy="180" rx="13" ry="4" fill="#153d32"/><circle cx="264" cy="222" r="5" fill="#f7f3e8"/></svg><span>A LITTLE LESS SCREEN.<br>A LITTLE MORE GREEN.</span></div>
-      </section>
-
-      ${notice ? `<div class="notice" role="status">${esc(notice)}</div>` : ''}
-      <details class="setup" id="setup"><summary><span class="setup-badge">SETUP</span><span>Check your pars before teeing off<small>Provisional par 4s · not the official club card</small></span><span class="setup-link">Edit setup <b>＋</b></span></summary>
-        <div class="setup-body"><div><h2>Make it your round</h2><p>No official hole-by-hole pars could be verified. All nine start at 4 as placeholders. Set them from your club scorecard; changes apply to every team.</p><div class="par-edit">${round.pars.map((p,i) => `<label>Hole ${i+1}<select aria-label="Par for hole ${i+1}" data-par="${i}">${[3,4,5,6].map(n=>`<option ${p===n?'selected':''}>${n}</option>`).join('')}</select></label>`).join('')}</div></div>
-        <div class="team-setup"><h2>Team details</h2><label>Team name<input id="team-name" maxlength="32" value="${esc(team.name)}" /></label><label>Players <span>(optional)</span><input id="players" maxlength="120" placeholder="Add your playing partners" value="${esc(team.players)}" /></label><p>One shared score per hole, not individual scores. Up to four teams, kept separately.</p></div></div>
-      </details>
-
-      <div id="conditions-host"></div>
-      <section class="round-section" aria-label="Current round">
-        <div class="section-heading"><div><p class="eyebrow">YOUR ROUND</p><h2>Every shot, together.</h2></div><button class="text-button" id="share">${shareIcon()} Share round</button></div>
-        <div class="team-strip"><div class="team-tabs" role="group" aria-label="Choose team">${round.teams.map((t,i)=>`<button data-team="${i}" class="team-tab ${i===round.activeTeam?'active':''}" aria-pressed="${i===round.activeTeam}">${esc(t.name)}</button>`).join('')}</div><button class="add-team" id="add-team" ${round.teams.length===4?'disabled':''}>＋ Add team</button></div>
-        <div class="stats" aria-label="Team totals"><div><span class="stat-label">TEAM STROKES</span><strong id="total-strokes">${total.played?total.strokes:'—'}</strong><small>Gross score</small></div><div><span class="stat-label">TO PAR <sup>*</sup></span><strong id="to-par">${relativeLabel(total.relative)}</strong><small>Played holes only</small></div><div><span class="stat-label">ROUND PROGRESS</span><strong id="progress">${total.played}<span> / 9</span></strong><small>${total.played===9?'Round complete':total.played===0?'Ready when you are':(9-total.played)+' holes to go'}</small><div class="progress-track"><i style="width:${total.played/9*100}%"></i></div></div></div>
-        <div class="score-layout"><section class="entry-card" aria-label="Enter team score"><div class="entry-heading"><span class="eyebrow">ON THE CARD</span><span class="par-pill">PAR ${round.pars[round.hole]} *</span></div><h2>Hole <span id="current-hole">${round.hole+1}</span><span class="hole-count"> / 9</span></h2><p>How many strokes for ${esc(team.name)}?</p><div class="stepper"><button id="minus" aria-label="Decrease strokes" ${score===1?'disabled':''}>−</button><input id="score" type="text" inputmode="numeric" autocomplete="off" maxlength="3" aria-label="Team strokes for hole ${round.hole+1}" aria-describedby="score-help score-error" value="${score??''}" placeholder="—" /><button id="plus" aria-label="Increase strokes" ${score===30?'disabled':''}>＋</button></div><p id="score-error" class="error" role="alert"></p><div class="score-help" id="score-help"><span>${score===null?'Not played yet':'Team strokes · saved on this device'}</span><button id="clear-score" class="text-button" ${score===null?'disabled':''}>Clear</button></div><div class="hole-nav"><button id="prev-hole" ${round.hole===0?'disabled':''}>← Previous</button><button id="next-hole" ${round.hole===8?'disabled':''}>Next hole →</button></div><div id="tee-advice" aria-live="polite"></div></section>
-        <section class="card-panel" aria-labelledby="card-title"><div class="card-heading"><h2 id="card-title">The scorecard</h2><span>Tap a hole to edit</span></div><div class="score-table-wrap"><table><thead><tr><th scope="col">HOLE</th>${round.pars.map((_,i)=>`<th scope="col"><button data-hole="${i}" class="hole-cell ${round.hole===i?'selected':''}" aria-label="Edit hole ${i+1}" ${round.hole===i?'aria-current="true"':''}>${i+1}</button></th>`).join('')}</tr></thead><tbody><tr class="par-row"><th scope="row">PAR *</th>${round.pars.map(p=>`<td>${p}</td>`).join('')}</tr><tr class="stroke-row"><th scope="row">SCORE</th>${team.scores.map((s,i)=>`<td><button data-hole="${i}" class="score-cell ${round.hole===i?'selected':''} ${s!==null?'played':''}" aria-label="Hole ${i+1}, ${s===null?'not played':s+' strokes'}">${s??'—'}</button></td>`).join('')}</tr></tbody></table></div><div class="card-note"><span class="legend-dot"></span>One score. The whole team.<span class="nine-mark">09</span></div><p class="par-disclaimer">* Provisional / user-set pars. To-par is based only on holes with a score.</p></section></div>
-        <div class="round-bottom"><span id="save-status" role="status">${saved?'✓ Changes saved on this device':'⚠ Storage unavailable. Keep this page open; changes will not survive a refresh.'}</span><button id="reset" class="text-button">Start a new round</button></div>
-      </section>
-      <footer><span>YAS ACRES <b>/</b> THE SCRAMBLE CARD</span><p>Independent & unofficial. No accounts. No tracking.<br>Names and scores stay in this browser unless you choose to share.</p></footer>
-    </main>
-    <dialog id="reset-dialog"><h2>A fresh scorecard?</h2><p>This clears all teams and scores, resets pars to provisional 4s, and resets your tee setup, club bag and units to the samples. This cannot be undone.</p><div class="dialog-actions"><button id="cancel-reset">Keep playing</button><button class="primary" id="confirm-reset">Start new round</button></div></dialog>
-    <dialog id="share-dialog"><h2>Your round, ready to share</h2><p id="copy-status" role="status">Copy this summary or select the text to share it yourself.</p><textarea id="share-text" readonly aria-label="Round summary"></textarea><div class="dialog-actions"><button id="close-share">Close</button><button class="primary" id="copy-summary">Copy summary</button></div></dialog>`;
-  bind();
-  mountConditions(round, storage, persist);
+try { storage=window.localStorage; } catch { storage={getItem(){throw Error();},setItem(){throw Error();}}; }
+const loaded=loadRound(storage);
+let round=loaded.round, notice=loaded.notice, saved=true;
+const screens=['scorecard','course','bag'];
+let screen=screens.includes(location.hash.slice(1))?location.hash.slice(1):'scorecard';
+const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const paths={scorecard:'M4 4h16v16H4zM4 10h16M10 4v16',course:'M7 21V3l12 5-12 5M3 21h10',bag:'M7 8h10l2 13H5L7 8Zm3 0V3m4 5V2m-5 0h3m0-1h4'};
+const icon=name=>`<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="${paths[name]}" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round"/></svg>`;
+function persist(){saved=saveRound(storage,round);const el=document.querySelector('#save-status');if(el)el.textContent=saved?'Saved on this device':'Storage unavailable. Changes will not survive a refresh.';}
+export function ready(){
+  const invalid=document.querySelector('[aria-invalid="true"]');
+  if(!invalid){document.querySelector('#draft-error').textContent='';return true;}
+  document.querySelector('#draft-error').textContent='Correct the highlighted field before leaving or changing this card. Your last valid value is still saved.';
+  invalid.focus();return false;
 }
-function shareIcon() { return '<svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 16V3m-5 5 5-5 5 5M5 13v7h14v-7" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>'; }
-function update(action) {
-  const setupOpen = document.querySelector('#setup').open;
-  action(); persist(); render(); document.querySelector('#setup').open = setupOpen;
+function showScreen(next,focus=false){
+  screen=next;
+  document.querySelectorAll('[data-screen]').forEach(p=>{p.hidden=p.dataset.screen!==screen;});
+  document.querySelectorAll('.bottom-nav a').forEach(a=>{if(a.hash==='#'+screen)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');});
+  document.title=({scorecard:'Scorecard',course:'Course setup',bag:'Bag setup'}[screen])+' · Yas Acres';
+  if(focus){document.querySelector('#'+screen+'-title').focus();window.scrollTo(0,0);}
 }
-function enterScore(raw, restoreFocus = false) {
-  try {
-    const next = setScore(round, round.activeTeam, round.hole, raw);
-    update(() => { round = next; });
-    if (restoreFocus) document.querySelector('#score').focus();
-    return true;
-  } catch (error) {
-    document.querySelector('#score-error').textContent = error.message;
-    document.querySelector('#score').setAttribute('aria-invalid', 'true');
-    return false;
-  }
+window.addEventListener('hashchange',()=>{
+  const next=screens.includes(location.hash.slice(1))?location.hash.slice(1):'scorecard';
+  if(!ready()){history.replaceState(null,'','#'+screen);return;}
+  showScreen(next,true);
+});
+function navigate(event){const link=event.target.closest('a[href^="#"]');if(link&&screens.includes(link.hash.slice(1))&&!ready())event.preventDefault();}
+app.addEventListener('click',navigate);
+function render(){
+  const team=round.teams[round.activeTeam], total=totals(team.scores,round.pars), score=team.scores[round.hole];
+  const date=new Date(round.date).toLocaleDateString('en-GB',{day:'numeric',month:'short',timeZone:'Asia/Dubai'});
+  app.innerHTML=`
+  <header class="topbar"><a class="brand" href="#scorecard">${icon('course')}<span>Yas Acres<small>Scramble scorecard</small></span></a><span id="header-date">${esc(date)} · ${esc(round.conditions.time)} UAE</span></header>
+  <main><p id="draft-error" class="error global-error" role="alert"></p>${notice?`<p class="notice" role="status">${esc(notice)}</p>`:''}
+  <section data-screen="scorecard" aria-labelledby="scorecard-title">
+    <div class="page-heading"><h1 id="scorecard-title" tabindex="-1">Scorecard</h1><button id="share" class="subtle">Share round</button></div>
+    <div class="team-strip"><div class="team-tabs" role="group" aria-label="Choose team">${round.teams.map((t,i)=>`<button data-team="${i}" aria-pressed="${i===round.activeTeam}">${esc(t.name)}</button>`).join('')}</div><button id="add-team" class="subtle" ${round.teams.length===4?'disabled':''}>Add team</button></div>
+    <div class="stats" aria-label="Team totals"><div><span>Strokes</span><strong id="total-strokes">${total.played?total.strokes:'—'}</strong></div><div><span>To par *</span><strong id="to-par">${relativeLabel(total.relative)}</strong></div><div><span>Played</span><strong id="progress">${total.played}<small> / 9</small></strong></div></div>
+    <p class="course-warning hint"><a href="#course">Provisional pars · check course setup</a></p>
+    <div class="score-layout"><div><section class="entry-card" aria-label="Enter team score"><div class="hole-title"><h2>Hole <span id="current-hole">${round.hole+1}</span><small> / 9</small></h2><span id="current-par">Par ${round.pars[round.hole]} *</span></div><p id="team-question">One shared score for ${esc(team.name)}</p><div class="stepper"><button id="minus" aria-label="Decrease strokes" ${score===1?'disabled':''}>−</button><input id="score" type="text" inputmode="numeric" autocomplete="off" maxlength="3" aria-label="Team strokes for hole ${round.hole+1}" aria-describedby="score-help score-error" value="${score??''}" placeholder="—" /><button id="plus" aria-label="Increase strokes" ${score===30?'disabled':''}>+</button></div><p id="score-error" class="error" role="alert"></p><div class="score-help" id="score-help"><span>${score===null?'Not played yet':'Team strokes · saved'}</span><button id="clear-score" class="subtle" ${score===null?'disabled':''}>Clear</button></div><div class="hole-nav"><button id="prev-hole" ${round.hole===0?'disabled':''}>Previous</button><button id="next-hole" class="primary" ${round.hole===8?'disabled':''}>Next hole</button></div></section><div id="tee-advice" aria-live="polite"></div></div>
+    <div class="secondary"><div id="weather-host"></div><section class="card-panel" aria-labelledby="card-title"><h2 id="card-title">Nine-hole card</h2><p class="hint">Tap a hole to edit. Swipe the card to see all nine.</p><div class="score-table-wrap" tabindex="0" role="region" aria-label="Nine-hole score table"><table><thead><tr><th scope="col">Hole</th>${round.pars.map((_,i)=>`<th scope="col"><button data-hole="${i}" class="${round.hole===i?'selected':''}" aria-label="Edit hole ${i+1}" ${round.hole===i?'aria-current="true"':''}>${i+1}</button></th>`).join('')}</tr></thead><tbody><tr class="par-row"><th scope="row">Par *</th>${round.pars.map(p=>`<td>${p}</td>`).join('')}</tr><tr class="stroke-row"><th scope="row">Score</th>${team.scores.map((s,i)=>`<td><button data-hole="${i}" class="${round.hole===i?'selected':''}" aria-label="Hole ${i+1}, ${s===null?'not played':s+' strokes'}">${s??'—'}</button></td>`).join('')}</tr></tbody></table></div><p class="hint">* Provisional / user-set pars. To-par counts played holes only. <a href="#course">Check course setup</a></p></section></div></div>
+    <details class="team-details"><summary>Team details</summary><div class="form-grid"><label>Team name<input id="team-name" maxlength="32" value="${esc(team.name)}" /></label><label>Players (optional)<input id="players" maxlength="120" value="${esc(team.players)}" placeholder="Playing partners" /></label></div><p class="hint">One shared score per hole, not individual scores. Up to four teams.</p></details>
+    <div class="round-bottom"><button id="reset" class="subtle">Start a new round</button></div>
+  </section>
+  <section data-screen="course" aria-labelledby="course-title"><div class="page-heading"><h1 id="course-title" tabindex="-1">Course setup</h1></div><p class="notice">Unofficial card. Pars start as provisional 4s; no official tees or lengths are verified. Enter your club card. Applies to every team.</p><div id="course-host"></div></section>
+  <section data-screen="bag" aria-labelledby="bag-title"><div class="page-heading"><h1 id="bag-title" tabindex="-1">Bag setup</h1></div><div id="bag-host"></div></section>
+  <p id="save-status" class="save-status" role="status">${saved?'Saved on this device':'Storage unavailable. Changes will not survive a refresh.'}</p><footer>Independent & unofficial. Names, scores and bag stay in this browser unless you share. Internet needed to load the app and fetch weather.</footer></main>
+  <nav class="bottom-nav" aria-label="Main navigation">${[['scorecard','Scorecard'],['course','Course setup'],['bag','Bag setup']].map(([id,label])=>`<a href="#${id}">${icon(id)}<span>${label}</span></a>`).join('')}</nav>
+  <dialog id="reset-dialog" aria-labelledby="reset-title"><h2 id="reset-title">Start a fresh round?</h2><p>Clear all teams and scores and return to hole 1, today at 08:00 UAE. Keep your pars, tee, hole lengths, landing targets, bag and units. Wind confirmation resets to unknown. This cannot be undone.</p><div class="dialog-actions"><button id="cancel-reset">Keep playing</button><button class="primary" id="confirm-reset">Start new round</button></div></dialog>
+  <dialog id="share-dialog" aria-labelledby="share-title"><h2 id="share-title">Share your round</h2><p id="copy-status" role="status">Copy this summary or select the text to share it yourself.</p><textarea id="share-text" readonly aria-label="Round summary"></textarea><div class="dialog-actions"><button id="close-share">Close</button><button class="primary" id="copy-summary">Copy summary</button></div></dialog>`;
+  bind();mountConditions(round,storage,persist,()=>{refreshScoreState();},ready);showScreen(screen);
 }
-function bind() {
-  document.querySelectorAll('[data-team]').forEach(b=>b.onclick=()=>update(()=>{round.activeTeam=Number(b.dataset.team);}));
-  document.querySelectorAll('[data-hole]').forEach(b=>b.onclick=()=>update(()=>{if(round.hole!==Number(b.dataset.hole))round.conditions.wind='unknown';round.hole=Number(b.dataset.hole);}));
-  document.querySelectorAll('[data-par]').forEach(b=>b.onchange=()=>update(()=>{round.pars[Number(b.dataset.par)]=Number(b.value);}));
-  document.querySelector('#team-name').oninput=e=>{
-    round.teams[round.activeTeam].name=e.target.value.trim()||'Team '+(round.activeTeam+1);
-    document.querySelector('[data-team="'+round.activeTeam+'"]').textContent=round.teams[round.activeTeam].name;
-    document.querySelector('.entry-card>p').textContent='How many strokes for '+round.teams[round.activeTeam].name+'?';
-    persist();
-  };
+function update(action,focus){if(!ready())return;action();persist();render();if(focus)document.querySelector(focus)?.focus();}
+function enterScore(raw,focus){
+  try{const next=setScore(round,round.activeTeam,round.hole,raw);document.querySelector('#score').removeAttribute('aria-invalid');document.querySelector('#score-error').textContent='';update(()=>{round=next;},focus);}
+  catch(e){document.querySelector('#score-error').textContent=e.message;document.querySelector('#score').setAttribute('aria-invalid','true');}
+}
+function bind(){
+  document.querySelectorAll('[data-team]').forEach(b=>b.onclick=()=>update(()=>{round.activeTeam=Number(b.dataset.team);},'[data-team="'+b.dataset.team+'"]'));
+  document.querySelectorAll('[data-hole]').forEach(b=>b.onclick=()=>update(()=>{if(round.hole!==Number(b.dataset.hole))round.conditions.wind='unknown';round.hole=Number(b.dataset.hole);},'#score'));
+  document.querySelector('#team-name').oninput=e=>{round.teams[round.activeTeam].name=e.target.value.trim()||'Team '+(round.activeTeam+1);document.querySelector('[data-team="'+round.activeTeam+'"]').textContent=round.teams[round.activeTeam].name;document.querySelector('#team-question').textContent='One shared score for '+round.teams[round.activeTeam].name;persist();};
   document.querySelector('#players').oninput=e=>{round.teams[round.activeTeam].players=e.target.value.trim();persist();};
-  document.querySelector('#add-team').onclick=()=>update(()=>{round=addTeam(round);});
-  const input = document.querySelector('#score');
-  // Commit valid numeric input immediately so a refresh never loses a finished entry.
-  input.oninput=()=>{
-    try {
-      const next = setScore(round,round.activeTeam,round.hole,input.value);
-      round.teams[round.activeTeam].scores = next.teams[round.activeTeam].scores;
-      persist();
-      input.removeAttribute('aria-invalid');
-      document.querySelector('#score-error').textContent='';
-      refreshScoreState();
-    } catch (error) {
-      input.setAttribute('aria-invalid','true');
-      document.querySelector('#score-error').textContent=error.message;
-    }
-  };
-  input.onkeydown=e=>{ if(e.key==='Enter'){e.preventDefault();enterScore(input.value,true);} };
-  document.querySelector('#minus').onclick=()=>enterScore(Math.max(1,(round.teams[round.activeTeam].scores[round.hole]??round.pars[round.hole])-1));
-  document.querySelector('#plus').onclick=()=>enterScore(Math.min(30,(round.teams[round.activeTeam].scores[round.hole]??round.pars[round.hole]-1)+1));
-  document.querySelector('#clear-score').onclick=()=>enterScore('');
-  document.querySelector('#prev-hole').onclick=()=>update(()=>{round.conditions.wind='unknown';round.hole=Math.max(0,round.hole-1);});
-  document.querySelector('#next-hole').onclick=()=>update(()=>{round.conditions.wind='unknown';round.hole=Math.min(8,round.hole+1);});
-  document.querySelector('#reset').onclick=()=>document.querySelector('#reset-dialog').showModal();
+  document.querySelector('#add-team').onclick=()=>update(()=>{round=addTeam(round);},'#score');
+  const input=document.querySelector('#score');
+  input.oninput=()=>{try{const next=setScore(round,round.activeTeam,round.hole,input.value);round.teams[round.activeTeam].scores=next.teams[round.activeTeam].scores;input.removeAttribute('aria-invalid');document.querySelector('#score-error').textContent='';document.querySelector('#draft-error').textContent='';persist();refreshScoreState();}catch(e){input.setAttribute('aria-invalid','true');document.querySelector('#score-error').textContent=e.message;}};
+  input.onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();enterScore(input.value,'#score');}};
+  document.querySelector('#minus').onclick=()=>enterScore(Math.max(1,(round.teams[round.activeTeam].scores[round.hole]??round.pars[round.hole])-1),'#minus');
+  document.querySelector('#plus').onclick=()=>enterScore(Math.min(30,(round.teams[round.activeTeam].scores[round.hole]??round.pars[round.hole]-1)+1),'#plus');
+  document.querySelector('#clear-score').onclick=()=>enterScore('','#score');
+  document.querySelector('#prev-hole').onclick=()=>update(()=>{round.conditions.wind='unknown';round.hole=Math.max(0,round.hole-1);},'#score');
+  document.querySelector('#next-hole').onclick=()=>update(()=>{round.conditions.wind='unknown';round.hole=Math.min(8,round.hole+1);},'#score');
+  document.querySelector('#reset').onclick=()=>{if(ready())document.querySelector('#reset-dialog').showModal();};
   document.querySelector('#cancel-reset').onclick=()=>document.querySelector('#reset-dialog').close();
-  document.querySelector('#confirm-reset').onclick=()=>{notice='';update(()=>{round=newRound();});document.querySelector('#reset').focus();};
-  document.querySelector('#share').onclick=shareRound;
+  document.querySelector('#confirm-reset').onclick=()=>{notice='';update(()=>{round=startNewRound(round);},'#reset');};
+  document.querySelector('#share').onclick=()=>{if(ready())shareRound();};
   document.querySelector('#close-share').onclick=()=>document.querySelector('#share-dialog').close();
   document.querySelector('#copy-summary').onclick=copySummary;
+  document.querySelectorAll('dialog').forEach(dialog=>dialog.onkeydown=e=>{
+    if(e.key!=='Tab')return;
+    const controls=[...dialog.querySelectorAll('button:not(:disabled),textarea')];
+    const first=controls[0],last=controls.at(-1);
+    if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}
+    else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}
+  });
 }
-function refreshScoreState() {
-  const team=round.teams[round.activeTeam];
-  const score=team.scores[round.hole];
-  const total=totals(team.scores,round.pars);
-  document.querySelector('#total-strokes').textContent=total.played?total.strokes:'—';
-  document.querySelector('#to-par').textContent=relativeLabel(total.relative);
-  document.querySelector('#progress').innerHTML=total.played+'<span> / 9</span>';
-  document.querySelector('.stats>div:last-child small').textContent=total.played===9?'Round complete':total.played===0?'Ready when you are':(9-total.played)+' holes to go';
-  document.querySelector('.progress-track i').style.width=total.played/9*100+'%';
-  const cell=document.querySelector('.stroke-row [data-hole="'+round.hole+'"]');
-  cell.textContent=score??'—'; cell.classList.toggle('played',score!==null);
-  cell.setAttribute('aria-label','Hole '+(round.hole+1)+', '+(score===null?'not played':score+' strokes'));
-  document.querySelector('#minus').disabled=score===1;
-  document.querySelector('#plus').disabled=score===30;
-  document.querySelector('#clear-score').disabled=score===null;
-  document.querySelector('#score-help>span').textContent=score===null?'Not played yet':'Team strokes · saved on this device';
-  document.querySelector('#save-status').textContent=saved?'✓ Changes saved on this device':'⚠ Storage unavailable. Keep this page open; changes will not survive a refresh.';
+function refreshScoreState(){
+  const team=round.teams[round.activeTeam],score=team.scores[round.hole],total=totals(team.scores,round.pars);
+  document.querySelector('#total-strokes').textContent=total.played?total.strokes:'—';document.querySelector('#to-par').textContent=relativeLabel(total.relative);document.querySelector('#progress').innerHTML=total.played+'<small> / 9</small>';
+  document.querySelector('#current-par').textContent='Par '+round.pars[round.hole]+' *';
+  document.querySelectorAll('.par-row td').forEach((td,i)=>{td.textContent=round.pars[i];});
+  const cell=document.querySelector('.stroke-row [data-hole="'+round.hole+'"]');cell.textContent=score??'—';cell.setAttribute('aria-label','Hole '+(round.hole+1)+', '+(score===null?'not played':score+' strokes'));
+  document.querySelector('#minus').disabled=score===1;document.querySelector('#plus').disabled=score===30;document.querySelector('#clear-score').disabled=score===null;document.querySelector('#score-help>span').textContent=score===null?'Not played yet':'Team strokes · saved';
 }
-async function shareRound() {
-  const text = summary(round);
-  if (navigator.share) {
-    try { await navigator.share({ title:'Yas Acres · Scramble round', text }); return; }
-    catch (error) { if (error.name==='AbortError') return; }
-  }
-  document.querySelector('#share-text').value=text;
-  document.querySelector('#share-dialog').showModal();
-}
-async function copySummary() {
-  const field=document.querySelector('#share-text');
-  try {
-    if (!navigator.clipboard?.writeText) throw new Error();
-    await navigator.clipboard.writeText(field.value);
-    document.querySelector('#copy-status').textContent='Copied. Paste your round wherever you like.';
-  } catch {
-    field.focus(); field.select();
-    document.querySelector('#copy-status').textContent='Automatic copy is unavailable. The summary is selected; use your device’s Copy command.';
-  }
-}
+async function shareRound(){const text=summary(round);if(navigator.share){try{await navigator.share({title:'Yas Acres · Scramble round',text});return;}catch(e){if(e.name==='AbortError')return;}}document.querySelector('#share-text').value=text;document.querySelector('#share-dialog').showModal();}
+async function copySummary(){const field=document.querySelector('#share-text');try{if(!navigator.clipboard?.writeText)throw Error();await navigator.clipboard.writeText(field.value);document.querySelector('#copy-status').textContent='Copied. Paste your round wherever you like.';}catch{field.focus();field.select();document.querySelector('#copy-status').textContent='Automatic copy unavailable. The summary is selected; use your device’s Copy command.';}}
 render();
