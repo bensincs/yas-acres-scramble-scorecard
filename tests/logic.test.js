@@ -7,7 +7,7 @@ test('exactly nine holes; default one team; blank is unplayed',()=>{
   assert.deepEqual(totals(r.teams[0].scores,r.pars),{played:0,strokes:0,relative:null});
 });
 test('partial to-par counts only entered holes, edits and clearing',()=>{
-  let r=newRound(); r.pars[1]=5;r=setScore(r,0,0,'4');r=setScore(r,0,1,'6');
+  let r=newRound(); r.pars[0]=4;r.pars[1]=5;r=setScore(r,0,0,'4');r=setScore(r,0,1,'6');
   assert.deepEqual(totals(r.teams[0].scores,r.pars),{played:2,strokes:10,relative:1});
   r=setScore(r,0,1,'3');assert.equal(totals(r.teams[0].scores,r.pars).relative,-2);
   r=setScore(r,0,0,'');assert.deepEqual(totals(r.teams[0].scores,r.pars),{played:1,strokes:3,relative:-2});
@@ -23,7 +23,7 @@ test('score updates do not mutate source and invalid holes reject',()=>{
   for(const h of [-1,9,0.5])assert.throws(()=>setScore(r,0,h,4));
 });
 test('multiple teams remain isolated; maximum four; tied totals equal',()=>{
-  let r=addTeam(newRound());r=setScore(r,0,0,4);r=setScore(r,1,1,4);
+  let r=addTeam(newRound());r=setScore(r,0,0,5);r=setScore(r,1,8,5);
   assert.equal(r.teams[1].scores[0],null);
   assert.deepEqual(totals(r.teams[0].scores,r.pars),totals(r.teams[1].scores,r.pars));
   r=addTeam(addTeam(addTeam(r)));assert.equal(r.teams.length,4);
@@ -67,9 +67,9 @@ test('invalid JSON, schema, values and inaccessible storage recover safely',()=>
   const blocked={getItem(){throw Error();},setItem(){throw Error();}};
   assert.ok(loadRound(blocked).notice);assert.equal(saveRound(blocked,newRound()),false);
 });
-test('default initialization and share labels provisional and unplayed',()=>{
+test('default initialization and share labels published and unplayed',()=>{
   let r=addTeam(newRound());r=setScore(r,1,0,3);
-  assert.match(summary(r),/1: 3/);assert.match(summary(r),/2: —/);assert.match(summary(r),/provisional/);
+  assert.match(summary(r),/1: 3/);assert.match(summary(r),/2: —/);assert.match(summary(r),/Published Hole19 pars/);
   const reset=newRound();assert.equal(reset.teams.length,1);assert.ok(reset.teams[0].scores.every(x=>x===null));
-  assert.ok(reset.pars.every(x=>x===4));assert.equal(reset.activeTeam,0);assert.equal(reset.hole,0);
+  assert.deepEqual(reset.pars,[5,4,3,4,4,3,4,4,5]);assert.equal(reset.activeTeam,0);assert.equal(reset.hole,0);
 });

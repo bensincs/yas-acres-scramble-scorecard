@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import { defaultConditions, validConditions, distanceInput, clubAdvice, weatherUrl, direction, extractWeather, inForecastRange, todayDubai, createWeatherService, latestOnly, displayDistance, formatDistance, migrateConditions, addBagClub, removeBagClub } from '../src/conditions.js';
 import { weatherFixture } from './fixtures/weather.js';
 test('sample profile and distance input have explicit yards and bounds',()=>{
-  const c=defaultConditions();assert.ok(validConditions(c));assert.ok(c.lengths.every(n=>n===null));
+  const c=defaultConditions();assert.ok(validConditions(c));assert.equal(c.lengths.length,9);assert.equal(displayDistance(c.lengths[0],'m'),497);
   for(const x of ['-2','1.2','Infinity','0','900',' '])assert.throws(()=>distanceInput(x));
   assert.equal(distanceInput(''),null);assert.equal(distanceInput('150'),150);
   assert.throws(()=>distanceInput('401',400,20));
@@ -26,9 +26,9 @@ test('unknown/cardinal wind never changes carry; explicit wind only; no temperat
   assert.equal(clubAdvice({...args,wind:'head',windKmh:null}).adjusted,220);
   assert.equal(displayDistance(clubAdvice({...args,wind:'head',windKmh:1000}).adjusted),187);
 });
-test('weather URL uses only approximate public area/date; units, hourly selection and bounds',()=>{
+test('weather URL uses only sourced public course centre/date; units, hourly selection and bounds',()=>{
   const day=todayDubai();const url=new URL(weatherUrl(day));
-  assert.equal(url.searchParams.get('latitude'),'24.5');assert.equal(url.searchParams.get('wind_speed_unit'),'kmh');
+  assert.equal(url.searchParams.get('latitude'),'24.4996568');assert.equal(url.searchParams.get('wind_speed_unit'),'kmh');
   assert.equal(url.searchParams.get('timezone'),'Asia/Dubai');
   const w=extractWeather(weatherFixture(day),day,'08:35');
   assert.deepEqual(w,{temp:28,humidity:62,wind:20,bearing:315,hour:'08:00',min:24,max:31});

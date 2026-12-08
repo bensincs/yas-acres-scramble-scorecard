@@ -1,14 +1,16 @@
 import { defaultConditions, validConditions, migrateConditions } from './conditions.js';
+import { COURSE, migrateCourse, parLabel } from './course.js';
 export const STORAGE_KEY = 'yas-acres-scramble:v1';
 export const HOLES = 9;
 export function newRound() {
   const conditions = defaultConditions();
-  return { version: 1, conditions, date: new Date(conditions.day+'T'+conditions.time+':00+04:00').toISOString(), pars: Array(9).fill(4),
+  return { version: 1, courseDataVersion:COURSE.version, conditions, date: new Date(conditions.day+'T'+conditions.time+':00+04:00').toISOString(), pars: [...COURSE.pars],
     teams: [{ name: 'Team 1', players: '', scores: Array(9).fill(null) }], activeTeam: 0, hole: 0 };
 }
 export function startNewRound(previous) {
   const fresh = newRound();
   fresh.pars = [...previous.pars];
+  fresh.courseDataVersion = previous.courseDataVersion;
   fresh.conditions = { ...structuredClone(previous.conditions), day: fresh.conditions.day, time: fresh.conditions.time, wind: 'unknown' };
   return fresh;
 }
@@ -59,7 +61,7 @@ export function loadRound(storage) {
     const round = JSON.parse(raw);
     if (round && typeof round === 'object')migrateConditions(round.conditions);
     if (!validRound(round)) throw new Error('Invalid round');
-    return { round, notice: '' };
+    return { round, notice: migrateCourse(round) };
   } catch {
     return { round: newRound(), notice: 'Saved round could not be read. A fresh card is ready; new changes will replace the damaged save.' };
   }
@@ -69,7 +71,7 @@ export function saveRound(storage, round) {
 }
 export function summary(round) {
   return ['Yas Acres · 9-hole scramble', new Date(round.date).toLocaleDateString('en-GB',{timeZone:'Asia/Dubai'})+' · '+round.conditions.time+' UAE',
-    'Pars are provisional / user-set. Not an official club card.', '',
+    parLabel(round)+'. Independent card, not an official club card.', '',
     ...round.teams.map(t => {
       const total = totals(t.scores, round.pars);
       return [t.name + (t.players ? ' (' + t.players + ')' : ''),

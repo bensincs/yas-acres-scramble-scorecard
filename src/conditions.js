@@ -1,9 +1,10 @@
-export const AREA = { latitude:24.50, longitude:54.60, label:'Yas Island area · approximate, not a club station' };
+import { COURSE, publishedLengths } from './course.js';
+export const AREA = { ...COURSE.coordinate, label:'Yas Acres course centre · Hole19, not a club station' };
 export const WEATHER_SOURCE = 'https://open-meteo.com/en/docs';
 export function todayDubai() { return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Dubai'}); }
 export function defaultConditions() {
-  return { day:todayDubai(), time:'08:00', tee:'My tee (unverified)', wind:'unknown', unit:'yd',
-    lengths:Array(9).fill(null), targets:Array(9).fill(null),
+  return { day:todayDubai(), time:'08:00', tee:COURSE.tee, wind:'unknown', unit:'yd',
+    lengths:publishedLengths(), targets:Array(9).fill(null),
     clubs:[{name:'Driver',carry:220},{name:'5 wood',carry:190},{name:'7 iron',carry:140},{name:'Pitching wedge',carry:100}] };
 }
 export function validConditions(c) {
@@ -67,6 +68,17 @@ export function clubAdvice({par,length,target,clubs,wind='unknown',windKmh=null,
     wind==='cross'?' Crosswind: aim judgment needed; no carry adjustment.':' No wind carry adjustment.';
   return {club:club.name,adjusted,reason};
 }
+// Meteorological FROM direction relative to a true-north shot heading.
+// Head positive, tail negative; cross positive FROM right, negative FROM left.
+export function projectWind(speed,from,heading,{stale=false}={}) {
+  if(stale||![speed,from,heading].every(Number.isFinite)||speed<0)return null;
+  const radians=(((from-heading)%360+360)%360)*Math.PI/180;
+  const clean=n=>Math.abs(n)<1e-10?0:n;
+  return {head:clean(speed*Math.cos(radians)),cross:clean(speed*Math.sin(radians))};
+}
+export function holeWind(weather,heading) {
+  return projectWind(weather?.wind,weather?.bearing,heading,{stale:!!weather?.stale});
+}
 export function direction(degrees) {
   const names=['N','NE','E','SE','S','SW','W','NW'];
   return names[Math.round((((degrees%360)+360)%360)/45)%8];
@@ -98,7 +110,7 @@ export function createWeatherService({fetcher=globalThis.fetch,storage,now=()=>D
   function read(day) {
     if(memory.has(day))return memory.get(day);
     try {
-      const c=JSON.parse(storage?.getItem('yas-weather:'+day)??'null');
+      const c=JSON.parse(storage?.getItem('yas-weather:course-centre-v2:'+day)??'null');
       if(c&&c.day===day&&Number.isFinite(c.updated)&&c.data){extractWeather(c.data,day,'00:00');memory.set(day,c);return c;}
     } catch { /* Corrupt cache is ignored. */ }
     return null;
@@ -116,7 +128,7 @@ export function createWeatherService({fetcher=globalThis.fetch,storage,now=()=>D
         if(!Array.isArray(data?.hourly?.time)||!data.hourly.time.length)throw Error('Weather source returned incomplete data.');
         const entry={day,updated:now(),data};
         memory.set(day,entry);
-        try { storage?.setItem('yas-weather:'+day,JSON.stringify(entry)); } catch {}
+        try { storage?.setItem('yas-weather:course-centre-v2:'+day,JSON.stringify(entry)); } catch {}
         return {...entry,cached:false};
       } catch {
         if(cached)return {...cached,cached:true,stale:true};
