@@ -1,4 +1,5 @@
-// Public factual scorecard subset only. No source HTML, imagery or mapping assets.
+import { GEOMETRY, initialHoleHeading } from './geometry.js';
+// Scorecard facts and ODbL geometry have separate provenance/licensing.
 export const COURSE = Object.freeze({
   version:'yas-acres-black-2026-12-08',
   name:'Yas Acres · nine holes',
@@ -12,9 +13,8 @@ export const COURSE = Object.freeze({
   unitEvidence:'Public club JSON distance_unit="metric"; official 3,700 yd is about 3,383 m. Hole19 SSR labels yds inconsistently. Hole lengths sum to 3,384 m; its tee aggregate is 3,383 m. Hole values are retained, not rescaled.',
   coordinate:Object.freeze({latitude:24.4996568,longitude:54.6114014}),
   coordinateEvidence:'Hole19 public nine-hole course and active-version centre (not a weather station).',
-  // No permitted source established tee/first-fairway coordinates or headings.
-  headings:Object.freeze(Array(9).fill(null)),
-  geometrySource:null,
+  headings:Object.freeze(GEOMETRY.holes.map(h=>initialHoleHeading(h.points))),
+  geometrySource:GEOMETRY.source,
   rights:'Limited factual par/distance/centre extraction, attributed to Hole19; no open licence asserted. No copied maps, imagery, database or protected API. Official Viya confirms 9 holes, par 36 and 3,700 yd.'
 });
 export const publishedLengths = () => COURSE.lengthsMetres.map(m=>m/0.9144);
@@ -26,11 +26,14 @@ export function publishedTee(c) {
 export function parLabel(round) {
   return publishedPars(round)?'Published Hole19 pars · par 36':'Custom / saved pars · not the published card';
 }
-export function usePublishedCourse(round) {
-  round.conditions.tee=COURSE.tee;
-  round.conditions.lengths=publishedLengths();
+export function usePublishedTee(conditions) {
+  conditions.tee=COURSE.tee;
+  conditions.lengths=publishedLengths();
+}
+export function usePublishedCourse(round,{replaceScoredPars=false}={}) {
+  usePublishedTee(round.conditions);
   // A selected tee never silently changes an active round's scoring basis.
-  if(!hasScores(round))round.pars=[...COURSE.pars];
+  if(!hasScores(round)||replaceScoredPars)round.pars=[...COURSE.pars];
   round.courseDataVersion=COURSE.version;
 }
 export function migrateCourse(round) {

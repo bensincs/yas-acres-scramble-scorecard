@@ -10,7 +10,7 @@ test('sourced nine-hole data integrity, explicit units, discrepancy and geometry
  assert.equal(COURSE.lengthsMetres.length,9);assert.equal(COURSE.lengthsMetres.reduce((a,b)=>a+b),3384);
  assert.equal(COURSE.sourceUnit,'m');assert.match(COURSE.unitEvidence,/metric/);assert.match(COURSE.unitEvidence,/3,383/);
  assert.deepEqual(publishedLengths().map(n=>displayDistance(n,'m')),COURSE.lengthsMetres);
- assert.equal(COURSE.headings.length,9);assert.ok(COURSE.headings.every(h=>h===null));assert.equal(COURSE.geometrySource,null);
+ assert.equal(COURSE.headings.length,9);assert.ok(COURSE.headings.every(Number.isFinite));assert.match(COURSE.geometrySource,/openstreetmap/);
  assert.match(COURSE.rights,/no open licence asserted/i);assert.ok(COURSE.scorecardUrl.startsWith('https://'));assert.ok(COURSE.officialUrl.startsWith('https://'));
  assert.equal(new URL(weatherUrl('2026-12-08')).searchParams.get('longitude'),String(COURSE.coordinate.longitude));
 });
@@ -61,7 +61,7 @@ test('missing geometry/forecast and stale weather never become relative wind',()
  for(const heading of [null,undefined,NaN])assert.equal(holeWind({wind:20,bearing:0},heading),null);
  for(const w of [null,{}, {wind:null,bearing:0},{wind:20,bearing:null},{wind:20,bearing:0,stale:true}])assert.equal(holeWind(w,0),null);
  assert.equal(projectWind(-1,0,0),null);assert.equal(projectWind(Infinity,0,0),null);
- for(const h of COURSE.headings)assert.equal(holeWind({wind:20,bearing:0},h),null);
+ for(const h of COURSE.headings){assert.ok(holeWind({wind:20,bearing:0},h));assert.equal(holeWind({wind:20,bearing:0,stale:true},h),null);}
 });
 test('projection keeps km/h units and along-component allowance capped; no crosswind carry physics',()=>{
  const w=projectWind(20,60,0);close(w.head,10);

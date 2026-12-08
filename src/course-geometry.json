@@ -1,0 +1,309 @@
+{
+  "version": "yas-acres-osm-initial-lines-2026-12-08",
+  "retrieved": "2026-12-08",
+  "source": "https://api.openstreetmap.org/api/0.6/map?bbox=54.600,24.490,54.625,24.511",
+  "attribution": "© OpenStreetMap contributors",
+  "copyrightUrl": "https://www.openstreetmap.org/copyright",
+  "license": "ODbL-1.0",
+  "licenseUrl": "https://opendatacommons.org/licenses/odbl/1-0/",
+  "derivation": "Nine numbered golf=hole ways extracted from the public map API; ordered node coordinates retained. Initial true-north geodesic bearing uses the first point and first later point at least 30 m away (all nine original first segments exceed 115 m). This extracted/derived geometry database is available under ODbL 1.0.",
+  "diagnosticMethod": "Nearest tee/green distances use the approximate arithmetic mean of polygon vertices including the repeated closing vertex, not an area centroid; orientation is also checked against mapped endpoint pins.",
+  "limits": "Approximate mapped initial hole lines, not surveyed Black tee positions. Tee colours unknown; mapped routes are shorter than published Black distances. Hole 5 endpoint is mapped pin node 14107284822; no green polygon there. Do not treat geometry lengths as scorecard distances or infer hazards.",
+  "holes": [
+    {
+      "hole": 1,
+      "wayId": "1550985165",
+      "wayVersion": 2,
+      "wayTimestamp": "2026-08-21T07:05:10Z",
+      "wayUrl": "https://www.openstreetmap.org/way/1550985165",
+      "tags": {
+        "dist": "544",
+        "golf": "hole",
+        "handicap": "2",
+        "par": "5",
+        "ref": "1"
+      },
+      "teeColour": null,
+      "points": [
+        {
+          "nodeId": "14106869072",
+          "latitude": 24.5001594,
+          "longitude": 54.6109897
+        },
+        {
+          "nodeId": "14106869073",
+          "latitude": 24.5040468,
+          "longitude": 54.6109622
+        }
+      ],
+      "startNearestMappedTeeCentroidMetres": 2.663588901135274,
+      "endpointPinNodeId": "14106869073",
+      "endNearestMappedGreenCentroidMetres": 2.231474169512789
+    },
+    {
+      "hole": 2,
+      "wayId": "1551015966",
+      "wayVersion": 2,
+      "wayTimestamp": "2026-08-21T07:11:34Z",
+      "wayUrl": "https://www.openstreetmap.org/way/1551015966",
+      "tags": {
+        "dist": "355",
+        "golf": "hole",
+        "handicap": "8",
+        "par": "4",
+        "ref": "2"
+      },
+      "teeColour": null,
+      "points": [
+        {
+          "nodeId": "14107151030",
+          "latitude": 24.5055446,
+          "longitude": 54.6100914
+        },
+        {
+          "nodeId": "14107151031",
+          "latitude": 24.5073801,
+          "longitude": 54.6095267
+        },
+        {
+          "nodeId": "14107151032",
+          "latitude": 24.5075001,
+          "longitude": 54.6088335
+        }
+      ],
+      "startNearestMappedTeeCentroidMetres": 2.1641026693362106,
+      "endpointPinNodeId": "14107151032",
+      "endNearestMappedGreenCentroidMetres": 4.5780547555321665
+    },
+    {
+      "hole": 3,
+      "wayId": "1551032815",
+      "wayVersion": 2,
+      "wayTimestamp": "2026-08-21T07:11:34Z",
+      "wayUrl": "https://www.openstreetmap.org/way/1551032815",
+      "tags": {
+        "dist": "233",
+        "golf": "hole",
+        "handicap": "9",
+        "par": "3",
+        "ref": "3"
+      },
+      "teeColour": null,
+      "points": [
+        {
+          "nodeId": "14107278371",
+          "latitude": 24.5081002,
+          "longitude": 54.6096933
+        },
+        {
+          "nodeId": "14107278372",
+          "latitude": 24.5095863,
+          "longitude": 54.6104249
+        }
+      ],
+      "startNearestMappedTeeCentroidMetres": 0.968255245039429,
+      "endpointPinNodeId": "14107278372",
+      "endNearestMappedGreenCentroidMetres": 0.9924068851967711
+    },
+    {
+      "hole": 4,
+      "wayId": "1551032823",
+      "wayVersion": 2,
+      "wayTimestamp": "2026-08-21T07:11:34Z",
+      "wayUrl": "https://www.openstreetmap.org/way/1551032823",
+      "tags": {
+        "dist": "464",
+        "golf": "hole",
+        "handicap": "7",
+        "par": "4",
+        "ref": "4"
+      },
+      "teeColour": null,
+      "points": [
+        {
+          "nodeId": "14107284714",
+          "latitude": 24.5087939,
+          "longitude": 54.6108252
+        },
+        {
+          "nodeId": "14107284715",
+          "latitude": 24.50699,
+          "longitude": 54.610587
+        },
+        {
+          "nodeId": "14107284716",
+          "latitude": 24.5053775,
+          "longitude": 54.6112349
+        }
+      ],
+      "startNearestMappedTeeCentroidMetres": 0.6618025751239862,
+      "endpointPinNodeId": "14107284716",
+      "endNearestMappedGreenCentroidMetres": 2.6242005874479704
+    },
+    {
+      "hole": 5,
+      "wayId": "1551032830",
+      "wayVersion": 2,
+      "wayTimestamp": "2026-08-21T07:11:34Z",
+      "wayUrl": "https://www.openstreetmap.org/way/1551032830",
+      "tags": {
+        "dist": "484",
+        "golf": "hole",
+        "handicap": "6",
+        "par": "4",
+        "ref": "5"
+      },
+      "teeColour": null,
+      "points": [
+        {
+          "nodeId": "14107284820",
+          "latitude": 24.5038733,
+          "longitude": 54.6098185
+        },
+        {
+          "nodeId": "14107284821",
+          "latitude": 24.5017821,
+          "longitude": 54.6096022
+        },
+        {
+          "nodeId": "14107284822",
+          "latitude": 24.5004571,
+          "longitude": 54.609911
+        }
+      ],
+      "startNearestMappedTeeCentroidMetres": 1.656065190359994,
+      "endpointPinNodeId": "14107284822",
+      "endNearestMappedGreenCentroidMetres": 129.33940658179455
+    },
+    {
+      "hole": 6,
+      "wayId": "1551032837",
+      "wayVersion": 2,
+      "wayTimestamp": "2026-08-21T07:11:34Z",
+      "wayUrl": "https://www.openstreetmap.org/way/1551032837",
+      "tags": {
+        "dist": "154",
+        "golf": "hole",
+        "handicap": "4",
+        "par": "3",
+        "ref": "6"
+      },
+      "teeColour": null,
+      "points": [
+        {
+          "nodeId": "14107284969",
+          "latitude": 24.501084,
+          "longitude": 54.6089626
+        },
+        {
+          "nodeId": "14107284970",
+          "latitude": 24.5000738,
+          "longitude": 54.6087166
+        }
+      ],
+      "startNearestMappedTeeCentroidMetres": 8.658807773902764,
+      "endpointPinNodeId": "14107284970",
+      "endNearestMappedGreenCentroidMetres": 1.2257040239315096
+    },
+    {
+      "hole": 7,
+      "wayId": "1551229441",
+      "wayVersion": 2,
+      "wayTimestamp": "2026-08-21T07:11:34Z",
+      "wayUrl": "https://www.openstreetmap.org/way/1551229441",
+      "tags": {
+        "dist": "459",
+        "golf": "hole",
+        "handicap": "3",
+        "par": "4",
+        "ref": "7"
+      },
+      "teeColour": null,
+      "points": [
+        {
+          "nodeId": "14109179720",
+          "latitude": 24.4994753,
+          "longitude": 54.6076545
+        },
+        {
+          "nodeId": "14109179721",
+          "latitude": 24.4991214,
+          "longitude": 54.6051684
+        },
+        {
+          "nodeId": "14109179722",
+          "latitude": 24.4993593,
+          "longitude": 54.603868
+        }
+      ],
+      "startNearestMappedTeeCentroidMetres": 1.3178213686204419,
+      "endpointPinNodeId": "14109179722",
+      "endNearestMappedGreenCentroidMetres": 5.885271663405617
+    },
+    {
+      "hole": 8,
+      "wayId": "1551231277",
+      "wayVersion": 2,
+      "wayTimestamp": "2026-08-21T07:11:34Z",
+      "wayUrl": "https://www.openstreetmap.org/way/1551231277",
+      "tags": {
+        "dist": "472",
+        "golf": "hole",
+        "handicap": "5",
+        "par": "4",
+        "ref": "8"
+      },
+      "teeColour": null,
+      "points": [
+        {
+          "nodeId": "14109183518",
+          "latitude": 24.4985019,
+          "longitude": 54.6042177
+        },
+        {
+          "nodeId": "14109183519",
+          "latitude": 24.498184,
+          "longitude": 54.6078486
+        }
+      ],
+      "startNearestMappedTeeCentroidMetres": 1.6691355293706882,
+      "endpointPinNodeId": "14109183519",
+      "endNearestMappedGreenCentroidMetres": 1.6466184583279575
+    },
+    {
+      "hole": 9,
+      "wayId": "1551232033",
+      "wayVersion": 2,
+      "wayTimestamp": "2026-08-21T07:11:34Z",
+      "wayUrl": "https://www.openstreetmap.org/way/1551232033",
+      "tags": {
+        "dist": "535",
+        "golf": "hole",
+        "handicap": "1",
+        "par": "5",
+        "ref": "9"
+      },
+      "teeColour": null,
+      "points": [
+        {
+          "nodeId": "14109176383",
+          "latitude": 24.4978492,
+          "longitude": 54.6086447
+        },
+        {
+          "nodeId": "14109176384",
+          "latitude": 24.4976959,
+          "longitude": 54.6110847
+        },
+        {
+          "nodeId": "14109176385",
+          "latitude": 24.49733,
+          "longitude": 54.6127802
+        }
+      ],
+      "startNearestMappedTeeCentroidMetres": 1.0772357732545703,
+      "endpointPinNodeId": "14109176385",
+      "endNearestMappedGreenCentroidMetres": 2.364018291587544
+    }
+  ]
+}
