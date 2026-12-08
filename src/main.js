@@ -83,7 +83,8 @@ function bind() {
   // Commit valid numeric input immediately so a refresh never loses a finished entry.
   input.oninput=()=>{
     try {
-      round = setScore(round,round.activeTeam,round.hole,input.value);
+      const next = setScore(round,round.activeTeam,round.hole,input.value);
+      round.teams[round.activeTeam].scores = next.teams[round.activeTeam].scores;
       persist();
       input.removeAttribute('aria-invalid');
       document.querySelector('#score-error').textContent='';

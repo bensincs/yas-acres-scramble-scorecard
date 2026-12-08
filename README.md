@@ -52,7 +52,9 @@ Source: [Open-Meteo Forecast API documentation](https://open-meteo.com/en/docs),
 
 ## Tee estimates
 
-All distances are **yards of carry**, not total roll. Default carries are clearly labelled samples: Driver 220, 5 wood 190, 7 iron 140, Pitching wedge 100. Edit for your game; none is a real person's profile.
+Choose **yards (yd) or metres (m)** inside the tee planner. The choice applies to club carries, hole lengths, landing targets and advice, and is saved locally. All distances are carry, not total roll. Values display as whole units. Conversion uses exactly 1 yd = 0.9144 m; canonical yards retain their precision across repeated toggles, so switching units never reinterprets existing numbers. Editing a displayed number replaces that value in the selected unit. Whole-unit input limits are rounded (carry 20–400 yd / 18–366 m; lengths and targets 30–800 yd / 27–732 m); rounding at a boundary is clamped to the exact canonical limit. Old saves without a unit restore as yards, preserving all prior data.
+
+Build your own **1–14-club bag**: edit every club name and carry, add clubs or remove them. Club names are 1–24 characters. New clubs start with a blank carry and do not influence advice until a valid carry is entered. The original four carries remain clearly labelled samples: Driver 220 yd (~201 m), 5 wood 190 yd (~174 m), 7 iron 140 yd (~128 m), Pitching wedge 100 yd (~91 m). None is a real person's profile.
 
 Enter hole lengths and optionally a landing target. Par 3 chooses the closest carry to hole length; par 4–6 chooses the longest carry within the landing target, or a full tee shot within hole length if no target exists. A too-short target or large carry gap prompts a partial-shot warning. Targets above hole length are capped.
 

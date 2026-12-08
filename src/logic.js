@@ -1,4 +1,4 @@
-import { defaultConditions, validConditions } from './conditions.js';
+import { defaultConditions, validConditions, migrateConditions } from './conditions.js';
 export const STORAGE_KEY = 'yas-acres-scramble:v1';
 export const HOLES = 9;
 export function newRound() {
@@ -51,6 +51,7 @@ export function loadRound(storage) {
     const raw = storage.getItem(STORAGE_KEY);
     if (!raw) return { round: newRound(), notice: '' };
     const round = JSON.parse(raw);
+    if (round && typeof round === 'object')migrateConditions(round.conditions);
     if (!validRound(round)) throw new Error('Invalid round');
     return { round, notice: '' };
   } catch {

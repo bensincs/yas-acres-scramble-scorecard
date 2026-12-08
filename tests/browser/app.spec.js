@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { weatherFixture } from '../fixtures/weather.js';
 import { todayDubai } from '../../src/conditions.js';
+import { newRound, STORAGE_KEY } from '../../src/logic.js';
 const proof='/tmp/yas-acres-scorecard-proof';
 async function mockWeather(page) {
   await page.route('https://api.open-meteo.com/**',route=>{
@@ -101,6 +102,95 @@ for(const viewport of [{width:390,height:844},{width:1440,height:1000}]) {
     expect(requests.filter(u=>u.startsWith('http')&&!u.includes('127.0.0.1')&&!u.startsWith('https://api.open-meteo.com/'))).toEqual([]);
   });
 }
+for(const viewport of [{width:390,height:844},{width:1440,height:1000}]) {
+  test('saved units and editable full bag at '+viewport.width,async({page})=>{
+    await page.setViewportSize(viewport);await mockWeather(page);await page.goto('./');
+    await expect(page.locator('.weather-stats')).toBeVisible();
+    await page.locator('#setup summary').click();
+    await page.getByLabel('Par for hole 1',{exact:true}).selectOption('3');
+    await page.locator('#setup summary').click();
+    // Entering strokes and then editing the planner must save both, without a rerender.
+    await page.getByLabel('Team strokes for hole 1').fill('4');
+    await page.locator('#tee-planner summary').click();
+    await page.getByLabel('Hole 1 length in yards',{exact:true}).fill('160');
+    await page.getByLabel('Hole 1 landing target in yards',{exact:true}).fill('170');
+    await page.getByLabel('Club 1 name',{exact:true}).fill('Tee driver');
+    await expect(page.getByLabel('Tee driver carry in yards',{exact:true})).toHaveValue('220');
+    await page.getByRole('button',{name:'Add club',exact:false}).click();
+    await page.getByLabel('Club 5 name',{exact:true}).fill('6 iron');
+    await page.getByLabel('6 iron carry in yards',{exact:true}).fill('160');
+    await expect(page.locator('#tee-advice>strong')).toContainText('6 iron');
+    const before=await page.evaluate(()=>JSON.parse(localStorage.getItem('yas-acres-scramble:v1')).conditions);
+    for(let i=0;i<3;i++){
+      await page.getByLabel('Distance units',{exact:true}).selectOption('m');
+      await expect(page.getByLabel('Hole 1 length in metres',{exact:true})).toHaveValue('146');
+      await expect(page.getByLabel('6 iron carry in metres',{exact:true})).toHaveValue('146');
+      await expect(page.locator('#tee-advice')).toContainText('146 m');
+      await expect(page.locator('#tee-advice')).not.toContainText(' yd');
+      await page.getByLabel('Distance units',{exact:true}).selectOption('yd');
+      await expect(page.getByLabel('Hole 1 length in yards',{exact:true})).toHaveValue('160');
+    }
+    const after=await page.evaluate(()=>JSON.parse(localStorage.getItem('yas-acres-scramble:v1')).conditions);
+    expect(after).toEqual(before);
+    await page.getByLabel('Distance units',{exact:true}).selectOption('m');
+    const carry=page.getByLabel('6 iron carry in metres',{exact:true});
+    await carry.fill('0');
+    await expect(carry).toHaveAttribute('aria-invalid','true');
+    await page.getByLabel('Distance units',{exact:true}).selectOption('yd');
+    await expect(page.getByLabel('Distance units',{exact:true})).toHaveValue('m');
+    await expect(page.locator('#planner-error')).toContainText('Fix');
+    await carry.fill('150');
+    await page.getByLabel('Hole 1 length in metres',{exact:true}).fill('150');
+    await expect(page.locator('#tee-advice>strong')).toContainText('6 iron');
+    await expect(page.locator('#tee-advice')).toContainText('150 m');
+    await page.reload();
+    await expect(page.locator('#total-strokes')).toHaveText('4');
+    await expect(page.locator('#tee-advice>strong')).toContainText('6 iron');
+    await expect(page.locator('#tee-advice')).toContainText('150 m');
+    await page.locator('#tee-planner summary').click();
+    await expect(page.getByLabel('Distance units',{exact:true})).toHaveValue('m');
+    await expect(page.getByLabel('Hole 1 length in metres',{exact:true})).toHaveValue('150');
+    await expect(page.getByLabel('6 iron carry in metres',{exact:true})).toHaveValue('150');
+    await expect(page.getByLabel('Club 1 name',{exact:true})).toHaveValue('Tee driver');
+    await expect(page.locator('#bag-count')).toHaveText('5 / 14 clubs');
+    await noOverflow(page);
+    const prefix=viewport.width===390?'mobile-390':'desktop-1440';
+    await page.locator('#tee-planner').screenshot({path:proof+'/'+prefix+'-planner-units-bag.png'});
+    await page.screenshot({path:proof+'/'+prefix+'-units-bag.png',fullPage:true});
+    for(let i=5;i<14;i++)await page.getByRole('button',{name:'Add club',exact:false}).click();
+    await expect(page.locator('[data-club-name]')).toHaveCount(14);
+    await expect(page.locator('#bag-count')).toHaveText('14 / 14 clubs');
+    await expect(page.getByRole('button',{name:'Add club',exact:false})).toBeDisabled();
+    await noOverflow(page);
+    for(let i=14;i>1;i--)await page.getByRole('button',{name:'Remove club '+i,exact:true}).click();
+    await expect(page.locator('[data-club-name]')).toHaveCount(1);
+    await expect(page.getByRole('button',{name:'Remove club 1',exact:true})).toBeDisabled();
+    await page.reload();
+    await page.locator('#tee-planner summary').click();
+    await expect(page.locator('[data-club-name]')).toHaveCount(1);
+    await expect(page.getByLabel('Distance units',{exact:true})).toHaveValue('m');
+    await expect(page.locator('#total-strokes')).toHaveText('4');
+  });
+}
+test('legacy unitless saved round restores as yards without losing scores or course edits',async({page})=>{
+  const legacy=newRound();delete legacy.conditions.unit;
+  legacy.teams[0].scores[0]=5;legacy.conditions.lengths[0]=380;
+  await mockWeather(page);
+  await page.addInitScript(({key,round})=>{
+    if(!localStorage.getItem(key))localStorage.setItem(key,JSON.stringify(round));
+  },{key:STORAGE_KEY,round:legacy});
+  await page.goto('./');
+  await expect(page.locator('#total-strokes')).toHaveText('5');
+  await expect(page.locator('.notice')).toHaveCount(0);
+  await page.locator('#tee-planner summary').click();
+  await expect(page.getByLabel('Distance units',{exact:true})).toHaveValue('yd');
+  await expect(page.getByLabel('Hole 1 length in yards',{exact:true})).toHaveValue('380');
+  await expect(page.getByLabel('Driver carry in yards',{exact:true})).toHaveValue('220');
+  await page.getByLabel('Distance units',{exact:true}).selectOption('m');
+  await page.reload();
+  await expect(page.locator('#total-strokes')).toHaveText('5');
+  await expect(page.locator('#tee-advice')).toContainText('201 m');
+});
 test('weather loading, errors, date guard and forecast range',async({page})=>{
   await page.setViewportSize({width:390,height:844});
   let release;let first=true;

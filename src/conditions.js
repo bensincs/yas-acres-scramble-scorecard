@@ -2,25 +2,45 @@ export const AREA = { latitude:24.50, longitude:54.60, label:'Yas Island area ·
 export const WEATHER_SOURCE = 'https://open-meteo.com/en/docs';
 export function todayDubai() { return new Date().toLocaleDateString('en-CA',{timeZone:'Asia/Dubai'}); }
 export function defaultConditions() {
-  return { day:todayDubai(), time:'08:00', tee:'My tee (unverified)', wind:'unknown',
+  return { day:todayDubai(), time:'08:00', tee:'My tee (unverified)', wind:'unknown', unit:'yd',
     lengths:Array(9).fill(null), targets:Array(9).fill(null),
     clubs:[{name:'Driver',carry:220},{name:'5 wood',carry:190},{name:'7 iron',carry:140},{name:'Pitching wedge',carry:100}] };
 }
 export function validConditions(c) {
   return !!c && /^\d{4}-\d{2}-\d{2}$/.test(c.day) && Number.isFinite(Date.parse(c.day)) &&
     /^([01]\d|2[0-3]):[0-5]\d$/.test(c.time) && typeof c.tee==='string' && c.tee.length<=40 &&
-    ['unknown','head','tail','cross'].includes(c.wind) &&
-    ['lengths','targets'].every(k=>Array.isArray(c[k])&&c[k].length===9&&c[k].every(n=>n===null||(Number.isInteger(n)&&n>=30&&n<=800))) &&
-    Array.isArray(c.clubs)&&c.clubs.length===4&&c.clubs.every(x=>x&&typeof x.name==='string'&&x.name.length<=24&&Number.isInteger(x.carry)&&x.carry>=20&&x.carry<=400);
+    ['unknown','head','tail','cross'].includes(c.wind) && ['yd','m'].includes(c.unit) &&
+    ['lengths','targets'].every(k=>Array.isArray(c[k])&&c[k].length===9&&c[k].every(n=>n===null||(Number.isFinite(n)&&n>=30&&n<=800))) &&
+    Array.isArray(c.clubs)&&c.clubs.length>=1&&c.clubs.length<=14&&c.clubs.every(x=>x&&typeof x.name==='string'&&x.name.trim().length>0&&x.name.length<=24&&(x.carry===null||(Number.isFinite(x.carry)&&x.carry>=20&&x.carry<=400)));
 }
-export function distanceInput(raw, max=800, min=30) {
+// All stored lengths/carries remain yards, including saves made before units existed.
+export function migrateConditions(c) {
+  if(c && c.unit===undefined)c.unit='yd';
+  return c;
+}
+export function displayDistance(yards, unit='yd') {
+  return yards===null?null:Math.round(yards*(unit==='m'?0.9144:1));
+}
+export function formatDistance(yards, unit='yd') {
+  return displayDistance(yards,unit)+' '+unit;
+}
+export function distanceInput(raw, max=800, min=30, unit='yd') {
   if(raw==='')return null;
-  if(!/^\d+$/.test(String(raw)))throw Error('Use whole yards only.');
-  const n=Number(raw);
-  if(!Number.isInteger(n)||n<min||n>max)throw Error('Use '+min+'–'+max+' yards.');
-  return n;
+  if(!/^\d+$/.test(String(raw)))throw Error('Use whole '+(unit==='m'?'metres':'yards')+' only.');
+  const n=Number(raw), low=displayDistance(min,unit), high=displayDistance(max,unit);
+  if(!Number.isInteger(n)||n<low||n>high)throw Error('Use '+low+'–'+high+' '+unit+'.');
+  // Whole-unit boundary rounding can exceed the exact bound by less than half a unit.
+  return Math.min(max,Math.max(min,unit==='m'?n/0.9144:n));
 }
-export function clubAdvice({par,length,target,clubs,wind='unknown',windKmh=null}) {
+export function addBagClub(clubs) {
+  if(clubs.length>=14)return clubs;
+  return [...clubs,{name:'Club '+(clubs.length+1),carry:null}];
+}
+export function removeBagClub(clubs,index) {
+  if(clubs.length<=1||!Number.isInteger(index)||index<0||index>=clubs.length)return clubs;
+  return clubs.filter((_,i)=>i!==index);
+}
+export function clubAdvice({par,length,target,clubs,wind='unknown',windKmh=null,unit='yd'}) {
   if(length===null)return {club:null,reason:'Add this hole’s length in Tee planner.',adjusted:null};
   const usable=clubs.filter(c=>Number.isFinite(c.carry)&&c.carry>0).sort((a,b)=>a.carry-b.carry);
   if(!usable.length)return {club:null,reason:'Add carry distances first.',adjusted:null};
@@ -32,16 +52,16 @@ export function clubAdvice({par,length,target,clubs,wind='unknown',windKmh=null}
   if(par===3) {
     desired=length;
     club=usable.reduce((best,c)=>Math.abs(c.carry*factor-desired)<Math.abs(best.carry*factor-desired)?c:best);
-    reason='Closest estimated carry to the '+length+' yd par-3 distance.';
+    reason='Closest estimated carry to the '+formatDistance(length,unit)+' par-3 distance.';
   } else {
     desired=target===null||target===undefined?Math.min(length,usable.at(-1).carry*factor):Math.min(target,length);
     const fitting=usable.filter(c=>c.carry*factor<=desired);
     club=fitting.at(-1)??usable[0];
-    reason=target?'Longest carry at or short of your '+target+' yd landing target.':'Full tee shot: longest carry within the hole length; no hazards are known.';
-    if(target>length)reason='Landing target capped at the '+length+' yd hole length. '+reason;
+    reason=target?'Longest carry at or short of your '+formatDistance(target,unit)+' landing target.':'Full tee shot: longest carry within the hole length; no hazards are known.';
+    if(target>length)reason='Landing target capped at the '+formatDistance(length,unit)+' hole length. '+reason;
     if(!fitting.length)reason='Even the shortest club exceeds that target; use a partial shot or revise your target.';
   }
-  const adjusted=Math.round(club.carry*factor);
+  const adjusted=club.carry*factor;
   if(par===3&&Math.abs(adjusted-length)>20)reason+=' Carry gap: consider a partial shot or another club.';
   reason+= allowance?' Rough '+(wind==='head'?'headwind':'tailwind')+' allowance applied ('+Math.round(allowance*100)+'%).':
     wind==='cross'?' Crosswind: aim judgment needed; no carry adjustment.':' No wind carry adjustment.';

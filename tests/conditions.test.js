@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { defaultConditions, validConditions, distanceInput, clubAdvice, weatherUrl, direction, extractWeather, inForecastRange, todayDubai, createWeatherService, latestOnly } from '../src/conditions.js';
+import { defaultConditions, validConditions, distanceInput, clubAdvice, weatherUrl, direction, extractWeather, inForecastRange, todayDubai, createWeatherService, latestOnly, displayDistance, formatDistance, migrateConditions, addBagClub, removeBagClub } from '../src/conditions.js';
 import { weatherFixture } from './fixtures/weather.js';
 test('sample profile and distance input have explicit yards and bounds',()=>{
   const c=defaultConditions();assert.ok(validConditions(c));assert.ok(c.lengths.every(n=>n===null));
@@ -21,10 +21,10 @@ test('unknown/cardinal wind never changes carry; explicit wind only; no temperat
   const args={par:4,length:380,clubs:defaultConditions().clubs,target:null,windKmh:20};
   assert.equal(clubAdvice({...args,wind:'unknown'}).adjusted,220);
   assert.equal(clubAdvice({...args,wind:'cross'}).adjusted,220);
-  assert.equal(clubAdvice({...args,wind:'head'}).adjusted,207);
-  assert.equal(clubAdvice({...args,wind:'tail'}).adjusted,233);
+  assert.equal(displayDistance(clubAdvice({...args,wind:'head'}).adjusted),207);
+  assert.equal(displayDistance(clubAdvice({...args,wind:'tail'}).adjusted),233);
   assert.equal(clubAdvice({...args,wind:'head',windKmh:null}).adjusted,220);
-  assert.equal(clubAdvice({...args,wind:'head',windKmh:1000}).adjusted,187);
+  assert.equal(displayDistance(clubAdvice({...args,wind:'head',windKmh:1000}).adjusted),187);
 });
 test('weather URL uses only approximate public area/date; units, hourly selection and bounds',()=>{
   const day=todayDubai();const url=new URL(weatherUrl(day));
@@ -50,6 +50,45 @@ test('weather fetch/cache/source timestamps; cache corruption and API failure',a
   const broken=createWeatherService({fetcher:async()=>({ok:false})});
   await assert.rejects(broken.get(day),/unavailable/);
   await assert.rejects(svc.get('2000-01-01'),/next 15 days/);
+});
+test('distance conversion preserves canonical yards and validates rounded whole-unit boundaries',()=>{
+  const c=defaultConditions();c.lengths[0]=380;c.targets[0]=200;
+  const before=JSON.stringify(c);
+  assert.equal(displayDistance(220,'m'),201);assert.equal(displayDistance(380,'m'),347);
+  assert.equal(formatDistance(140,'m'),'128 m');assert.equal(displayDistance(null,'m'),null);
+  for(let i=0;i<20;i++){c.unit='m';c.unit='yd';}
+  assert.equal(JSON.stringify(c),before);
+  const converted=distanceInput('150',400,20,'m');
+  assert.ok(Math.abs(converted*0.9144-150)<1e-10);
+  assert.equal(displayDistance(converted,'yd'),164);
+  assert.equal(distanceInput('18',400,20,'m'),20);
+  assert.equal(distanceInput('366',400,20,'m'),400);
+  for(const x of ['17','367','-1','1.5','NaN','Infinity',' '])assert.throws(()=>distanceInput(x,400,20,'m'));
+  c.unit='m';c.clubs[0].carry=converted;assert.ok(validConditions(c));
+  assert.equal(validConditions({...c,unit:'feet'}),false);
+});
+test('legacy conditions without units migrate to yards without changing existing values',()=>{
+  const c=defaultConditions();delete c.unit;c.lengths[0]=380;
+  const clubs=structuredClone(c.clubs);
+  assert.equal(migrateConditions(c).unit,'yd');assert.equal(c.lengths[0],380);
+  assert.deepEqual(c.clubs,clubs);assert.ok(validConditions(c));
+  const metric={...c,unit:'m'};assert.equal(migrateConditions(metric).unit,'m');
+});
+test('custom full bag adds and removes immutably with one-to-fourteen limits',()=>{
+  const initial=defaultConditions().clubs;let bag=addBagClub(initial);
+  assert.equal(initial.length,4);assert.equal(bag.length,5);assert.equal(bag[4].carry,null);
+  bag[4]={name:'6 iron',carry:160};
+  const advice=clubAdvice({par:3,length:160,target:null,clubs:bag,unit:'m'});
+  assert.equal(advice.club,'6 iron');assert.match(advice.reason,/146 m/);
+  assert.equal(formatDistance(advice.adjusted,'m'),'146 m');
+  for(let i=0;i<20;i++)bag=addBagClub(bag);
+  assert.equal(bag.length,14);assert.ok(validConditions({...defaultConditions(),clubs:bag}));
+  assert.equal(validConditions({...defaultConditions(),clubs:[...bag,bag[0]]}),false);
+  for(let i=0;i<20;i++)bag=removeBagClub(bag,0);
+  assert.equal(bag.length,1);assert.ok(validConditions({...defaultConditions(),clubs:bag}));
+  assert.equal(removeBagClub(bag,-1),bag);
+  assert.equal(validConditions({...defaultConditions(),clubs:[{name:' ',carry:140}]}),false);
+  assert.equal(clubAdvice({par:3,length:140,clubs:[{name:'Hybrid',carry:null}]}).club,null);
 });
 test('late weather response cannot overwrite a newer selected day',async()=>{
   const latest=latestOnly();let resolveA;let shown='';

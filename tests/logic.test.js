@@ -35,7 +35,16 @@ test('complete card and relative labels',()=>{
 });
 test('round persists and refresh restores names, pars, scores and date',()=>{
   const r=addTeam(newRound());r.teams[1].name='Friends';r.teams[1].players='A & B';r.pars[5]=3;r.teams[1].scores[5]=2;
+  r.conditions.unit='m';r.conditions.clubs=[{name:'Hybrid',carry:180/0.9144}];
   const store=memory();assert.equal(saveRound(store,r),true);assert.deepEqual(loadRound(store).round,r);
+});
+test('older unitless saved round retains names, strokes, yards and sample bag',()=>{
+  const r=newRound();r.teams[0].name='Sample team';r.teams[0].scores[0]=4;
+  r.conditions.lengths[0]=380;delete r.conditions.unit;
+  const loaded=loadRound(memory(JSON.stringify(r)));
+  assert.equal(loaded.notice,'');assert.equal(loaded.round.conditions.unit,'yd');
+  assert.equal(loaded.round.conditions.lengths[0],380);assert.equal(loaded.round.teams[0].scores[0],4);
+  assert.equal(loaded.round.teams[0].name,'Sample team');
 });
 test('invalid JSON, schema, values and inaccessible storage recover safely',()=>{
   const invalid=[null,{},[],{...newRound(),pars:Array(8).fill(4)},{...newRound(),hole:9},{...newRound(),activeTeam:-1},{...newRound(),date:'bad'}];
