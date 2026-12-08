@@ -45,7 +45,7 @@ function render() {
       </section>
       <footer><span>YAS ACRES <b>/</b> THE SCRAMBLE CARD</span><p>Independent & unofficial. No accounts. No tracking.<br>Names and scores stay in this browser unless you choose to share.</p></footer>
     </main>
-    <dialog id="reset-dialog"><h2>A fresh scorecard?</h2><p>This clears all teams and scores on this device and returns pars to provisional 4s. This cannot be undone.</p><div class="dialog-actions"><button id="cancel-reset">Keep playing</button><button class="primary" id="confirm-reset">Start new round</button></div></dialog>
+    <dialog id="reset-dialog"><h2>A fresh scorecard?</h2><p>This clears all teams and scores, resets pars to provisional 4s, and resets your tee setup, club bag and units to the samples. This cannot be undone.</p><div class="dialog-actions"><button id="cancel-reset">Keep playing</button><button class="primary" id="confirm-reset">Start new round</button></div></dialog>
     <dialog id="share-dialog"><h2>Your round, ready to share</h2><p id="copy-status" role="status">Copy this summary or select the text to share it yourself.</p><textarea id="share-text" readonly aria-label="Round summary"></textarea><div class="dialog-actions"><button id="close-share">Close</button><button class="primary" id="copy-summary">Copy summary</button></div></dialog>`;
   bind();
   mountConditions(round, storage, persist);

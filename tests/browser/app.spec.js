@@ -83,6 +83,7 @@ for(const viewport of [{width:390,height:844},{width:1440,height:1000}]) {
     await expect(page.locator('#copy-status')).toContainText('selected');
     await page.getByRole('button',{name:'Close',exact:true}).click();
     await page.getByRole('button',{name:'Start a new round',exact:true}).click();
+    await expect(page.locator('#reset-dialog')).toContainText('club bag and units');
     await page.getByRole('button',{name:'Keep playing'}).click();
     await expect(page.locator('#total-strokes')).toHaveText('7');
     await noOverflow(page);
